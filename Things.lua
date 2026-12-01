@@ -783,18 +783,27 @@ API.RegisterExtension({
     scope = KEY,
     -- Its page in the settings window: the switches its filter row holds.
     settings = function(page, kit)
-        local below = kit.Title(page, L["EXT_NAME"])
+        -- Rows start 8 left of the title, so a label or heading's text
+        -- lines up with the title's first letter.
+        local below, first = kit.Title(page, L["EXT_NAME"]), true
         for _, opt in ipairs(Options()) do
-            local control
+            local control, gap
             if opt.header then
-                control = page:CreateFontString(nil, "OVERLAY", kit.Font("GameFontNormal"))
-                control:SetText(opt.header)
-                control:SetPoint("TOPLEFT", below, "BOTTOMLEFT", 0, -12)
+                control = kit.Section and kit.Section(page, opt.header)
+                if not control then
+                    control = CreateFrame("Frame", nil, page)
+                    control:SetSize(kit.ROW_WIDTH, 22)
+                    local text = control:CreateFontString(nil, "OVERLAY", kit.Font("GameFontNormal"))
+                    text:SetPoint("BOTTOMLEFT", control, "BOTTOMLEFT", 8, 4)
+                    text:SetText(opt.header)
+                end
+                gap = first and -4 or -10
             else
                 control = kit.Checkbox(page, opt.label, opt.get, opt.set, opt.tooltip)
-                control:SetPoint("TOPLEFT", below, "BOTTOMLEFT", 0, -4)
+                gap = -4
             end
-            below = control
+            control:SetPoint("TOPLEFT", below, "BOTTOMLEFT", first and -8 or 0, gap)
+            below, first = control, false
         end
     end,
     resetSettings = function()
