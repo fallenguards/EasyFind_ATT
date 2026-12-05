@@ -5,8 +5,8 @@
 ## Version: 1.1.0
 ## X-Curse-Project-ID: 1781435
 ## IconTexture: Interface\AddOns\EasyFind\textures\SpyglassMinimap
-## Group: EasyFind_ATT
-## Category: EasyFind Extensions
+## Group: EasyFind
+## Category: UI
 ## Dependencies: EasyFind
 ## OptionalDeps: AllTheThings, Questie, EasyFind_Questie
 ## SavedVariables: EasyFindATTDB
