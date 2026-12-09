@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.1.1] - 2026-12-09
+
+- Settings rows line up with the title.
+
 ## [1.1.0] - 2026-11-23
 
 - A settings page under Settings > Extensions with the same switches as its row in the filter menu: which rows show its info, and Hide completed and Near me for its quests. Reset to default puts them back.

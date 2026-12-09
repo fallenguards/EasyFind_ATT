@@ -274,6 +274,7 @@ function tests.its_settings_page_shows_every_filter_switch()
     local kit = {
         Font = function(name) return name end,
         Title = function() return Region("title") end,
+        Section = function(_, text) return Region("header", text) end,
         Checkbox = function(_, label) return Region("switch", label) end,
     }
     captured.extension.settings(page, kit)
