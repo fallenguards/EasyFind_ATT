@@ -41,7 +41,20 @@ local function FakeAPI()
         RefreshSearchProvider = function() captured.refreshes = (captured.refreshes or 0) + 1 end,
         RegisterRowDecorator = function(def) captured.decorator = def end,
         RefreshRowDecorations = function() captured.decorRefreshes = (captured.decorRefreshes or 0) + 1 end,
-        HasAction = function(id, name) return world.gps and id == "gps" and (name == "navigate" or name == "canNavigate") end,
+        HasAction = function(id, name)
+            if id == "notes" then return name == "checklistKinds" and world.notesKinds end
+            return world.gps and id == "gps" and (name == "navigate" or name == "canNavigate")
+        end,
+        RegisterListAction = function(def) captured.listAction = def end,
+        RefreshListActions = function() captured.listRefreshes = (captured.listRefreshes or 0) + 1 end,
+        LinkChecklists = function(_, handlers) captured.linked = handlers end,
+        LinkedChecklist = function(_, key, title)
+            if not world.notes then return nil end
+            captured.note = { key = key, title = title }
+            return 7
+        end,
+        SyncChecklist = function(_, entries) captured.synced = entries end,
+        OpenNote = function(noteID) captured.opened = noteID end,
         CallAction = function(id, name, dest)
             if id == "gps" and name == "navigate" then navigated[#navigated + 1] = dest; return true end
             if id == "gps" and name == "canNavigate" then return true end
@@ -163,7 +176,8 @@ end
 
 local function Env()
     caches, handlers, timers, printed, navigated, popouts, captured = {}, {}, {}, {}, {}, {}, {}
-    waypoints, world.gps, world.minor, world.mapShown, world.questie, world.map = {}, true, 6, false, false, 37
+    waypoints, world.gps, world.minor, world.mapShown, world.questie, world.map = {}, true, 22, false, false, 37
+    world.notes, world.notesKinds = true, true
     WorldMapFrame, C_SuperTrack, UiMapPoint = nil, nil, nil
     EasyFind = { API = FakeAPI() }
     AllTheThings = FakeATT()
@@ -712,6 +726,204 @@ function tests.without_the_gps_a_waypoint_waits_for_the_world_map_to_close()
     C_SuperTrack = nil
     P.select(sacred)
     assertEq(#waypoints, 2, "a client without super tracking still gets the waypoint")
+end
+
+-- A list's button: what it leaves to get, as a checklist Notes ticks itself.
+local TOY_ROW = { category = "Toy", toyItemID = 9, name = "Toy" }
+local QUEST_ROW = { attQuestID = 101, name = "A quest" }
+
+function tests.list_button_counts_what_is_left_of_the_kinds_notes_ticks()
+    Load()
+    local label = captured.listAction.label
+    local list = { TOY_ROW, QUEST_ROW, { category = "Pet", speciesID = 5, name = "Pocket Pet" } }
+    assertEq(label(list, true), "Save as checklist (2 left to collect)", "the pet is already had")
+    assertEq(label(list, false), nil, "a plain search is no list to save")
+    assertEq(label({ TOY_ROW }, true), nil, "one thing is no list")
+    assertEq(label({ TOY_ROW, { category = "Item", itemID = 2589, name = "Linen Cloth" } }, true), nil, "an item is no such kind")
+end
+
+function tests.an_easyfind_that_cannot_tell_a_list_from_a_search_gets_neither()
+    Env()
+    world.minor = 21
+    EasyFind = { API = FakeAPI() }
+    local ns = {}
+    assert(loadfile(ROOT .. "/Locales/enUS.lua"))("EasyFind_ATT", ns)
+    assert(loadfile(ROOT .. "/Things.lua"))("EasyFind_ATT", ns)
+    assertEq(captured.listAction, nil, "no button")
+    assertEq(captured.linked, nil, "no note category")
+    assert(captured.decorator ~= nil, "the rest as before")
+end
+
+function tests.the_map_here_gets_a_note_of_its_own()
+    Load()
+    captured.listAction.onClick({ TOY_ROW, QUEST_ROW })
+    assertEq(captured.note.key, "map:37", "every thing is on the map here")
+    assertEq(captured.note.title, "Map 37: left to collect")
+    assertEq(#captured.synced, 2)
+    assertEq(captured.synced[1].ref, "toyID:9", "ATT's own key")
+    assertEq(captured.synced[1].line.link, "toy")
+    assertEq(captured.synced[1].line.toy, 9)
+    assertEq(captured.synced[2].line.quest, 101)
+    assertEq(captured.synced[2].line.text, "A quest", "a quest line carries its name")
+    assertEq(captured.opened, 7, "the note opened")
+    assertEq(captured.linked.category.key, "AllTheThings", "filed under its own category")
+end
+
+function tests.any_other_list_shares_one_note()
+    Load()
+    captured.listAction.onClick({ TOY_ROW, MOUNT_ROW })
+    assertEq(captured.note.key, "list", "the mount is from elsewhere")
+    assertEq(captured.note.title, "Left to collect")
+    assertEq(captured.synced[2].line.mount, 42, "the mount journal's id")
+end
+
+function tests.an_older_notes_gets_names_to_tick_by_hand()
+    Load()
+    world.notesKinds = false
+    captured.listAction.onClick({ TOY_ROW, QUEST_ROW })
+    assertEq(captured.synced[1].line.text, "Toy")
+    assertEq(captured.synced[1].line.link, nil, "no kind it cannot read")
+end
+
+function tests.without_notes_it_says_so()
+    Load()
+    world.notes = false
+    captured.listAction.onClick({ TOY_ROW, QUEST_ROW })
+    assertEq(captured.synced, nil, "nothing written")
+    assert(printed[#printed]:find("Notes Extension", 1, true), "said in chat")
+end
+
+-- Notes asks the game for a line's name where the line has none: each
+-- line takes its row's name along.
+function tests.every_line_carries_its_rows_name()
+    Load()
+    tree.pet.collected = nil
+    captured.listAction.onClick({
+        TOY_ROW, MOUNT_ROW,
+        { category = "Pet", speciesID = 5, name = "Pocket Pet" },
+        { category = "Achievement", achievementID = 1, name = "Loremaster" },
+        { questId = 101, baseName = "", name = "A quest", level = 12 },
+    })
+    local line = {}
+    for i, entry in ipairs(captured.synced) do line[i] = entry.line end
+    assertEq(#line, 5, "a line each")
+    assertEq(line[1].text, "Toy")
+    assertEq(line[2].text, "Invincible")
+    assertEq(line[3].text, "Pocket Pet")
+    assertEq(line[3].pet, 5)
+    assertEq(line[4].text, "Loremaster")
+    assertEq(line[4].achievement, 1)
+    assertEq(line[5].text, "A quest", "an empty name is no name")
+    assertEq(line[5].level, 12)
+end
+
+function tests.a_name_the_client_withholds_is_left_to_notes()
+    Load()
+    captured.listAction.onClick({ TOY_ROW, { category = "Mount", mountID = 42, name = "WITHHELD" } })
+    assertEq(captured.synced[2].line.mount, 42)
+    assertEq(captured.synced[2].line.text, nil, "no words of its own")
+end
+
+function tests.an_older_notes_never_gets_a_blank_line()
+    Load()
+    world.notesKinds = false
+    captured.listAction.onClick({ { category = "Toy", toyItemID = 9 }, MOUNT_ROW })
+    assertEq(captured.synced[1].line.text, "toyID:9", "ATT's key where the row has no name")
+    assertEq(captured.synced[2].line.text, "Invincible")
+end
+
+function tests.a_row_of_another_kind_costs_no_att_read()
+    LoadOnly()
+    local reads, find = 0, AllTheThings.SearchForObject
+    AllTheThings.SearchForObject = function(...)
+        reads = reads + 1
+        return find(...)
+    end
+    Fire("OnReady")
+    FlushTimers()
+    reads = 0
+    local label = captured.listAction.label
+    assertEq(label({ { category = "Item", itemID = 2589, name = "Linen Cloth" },
+                     { category = "Appearance", appearanceItemID = 7, name = "A look" } }, true), nil)
+    assertEq(reads, 0, "an item asks ATT nothing")
+    label({ TOY_ROW, QUEST_ROW }, true)
+    assert(reads > 0, "a toy and a quest do")
+end
+
+-- A clock that moves a millisecond a reading: a frame's share ends at the
+-- third check, 48 rows in.
+function tests.a_long_list_is_counted_over_frames()
+    Load()
+    local label, list = captured.listAction.label, {}
+    for i = 1, 300 do list[i] = i % 2 == 0 and TOY_ROW or QUEST_ROW end
+    local tick = 0
+    world.clock = function()
+        tick = tick + 1
+        return tick
+    end
+    assertEq(label(list, true), "Save as checklist (48 left to collect)", "one frame's share")
+    local read = tick
+    assertEq(label(list, true), "Save as checklist (48 left to collect)", "the same list asked again")
+    assertEq(tick, read, "is not counted again")
+    assertEq(captured.listRefreshes, nil, "no word until the count is whole")
+    FlushTimers(1)
+    assertEq(captured.listRefreshes, 1, "the button's words are asked again, once")
+    read = tick
+    assertEq(label(list, true), "Save as checklist (300 left to collect)")
+    assertEq(tick, read, "from the count kept")
+    list[300] = { category = "Item", itemID = 2589, name = "Linen Cloth" }
+    assertEq(label(list, true), "Save as checklist (48 left to collect)", "another list starts over")
+    FlushTimers(1)
+    assertEq(label(list, true), "Save as checklist (299 left to collect)")
+    assertEq(captured.listRefreshes, 2)
+end
+
+function tests.a_count_the_later_frames_leave_as_it_was_asks_nothing()
+    Load()
+    local label, list = captured.listAction.label, {}
+    local linen = { category = "Item", itemID = 2589, name = "Linen Cloth" }
+    for i = 1, 300 do list[i] = i <= 10 and TOY_ROW or linen end
+    local tick = 0
+    world.clock = function()
+        tick = tick + 1
+        return tick
+    end
+    assertEq(label(list, true), "Save as checklist (10 left to collect)")
+    FlushTimers(1)
+    assertEq(captured.listRefreshes, nil, "the button's words stand")
+    assertEq(label(list, true), "Save as checklist (10 left to collect)")
+end
+
+function tests.a_newer_list_ends_a_count_under_way()
+    Load()
+    local label, list = captured.listAction.label, {}
+    for i = 1, 300 do list[i] = TOY_ROW end
+    local tick = 0
+    world.clock = function()
+        tick = tick + 1
+        return tick
+    end
+    label(list, true)
+    assertEq(label({ TOY_ROW, QUEST_ROW }, true), "Save as checklist (2 left to collect)", "a short list at once")
+    FlushTimers(1)
+    assertEq(captured.listRefreshes, nil, "the long list's count went with it")
+end
+
+function tests.a_change_in_att_starts_the_count_over()
+    Load()
+    local label, list = captured.listAction.label, {}
+    for i = 1, 300 do list[i] = TOY_ROW end
+    local tick = 0
+    world.clock = function()
+        tick = tick + 1
+        return tick
+    end
+    label(list, true)
+    FlushTimers(1)
+    assertEq(label(list, true), "Save as checklist (300 left to collect)")
+    tree.toy.collected = 1
+    Fire("OnThingCollected")
+    assertEq(label(list, true), nil, "the toy is had now")
 end
 
 function tests.missing_host_functions_add_nothing()

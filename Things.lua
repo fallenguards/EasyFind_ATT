@@ -880,6 +880,137 @@ do
     })
 end
 
+-- ==== what a list leaves to get, as a checklist in Notes ======================
+
+-- The kinds of line Notes ticks itself, by the row's own fields.
+local LINE_KIND = { Mount = "mount", Pet = "pet", Toy = "toy", Achievement = "achievement" }
+local LINE_ID = { mount = "mountID", pet = "speciesID", toy = "toyItemID", achievement = "achievementID" }
+
+local function LineKind(row)
+    if row.attQuestID or row.questId then return "quest" end
+    local kind = LINE_KIND[row.category]
+    return kind and row[LINE_ID[kind]] and kind or nil
+end
+
+-- ATT's thing for a row of such a kind while it is left to get. The kind
+-- comes first: a row of another kind costs no ATT read.
+local function Left(row)
+    local kind = LineKind(row)
+    local d = kind and S.ready and Decorated(row)
+    if d and not Done(d.g) then return d, kind end
+    return nil
+end
+
+-- A row's line, its words the row's name: Notes asks the game otherwise,
+-- which names no quest outside the log and nothing it was not sent.
+local function CheckLine(row)
+    local d, kind = Left(row)
+    if not d then return nil end
+    local line = { link = kind, text = Plain(row.baseName) or Plain(row.name) }
+    if kind == "quest" then
+        line.quest = d.id
+        line.level = type(row.level) == "number" and row.level > 0 and row.level or nil
+    else
+        line[kind] = row[LINE_ID[kind]]
+    end
+    return line, d
+end
+
+-- The list's lines by ATT's own key, and whether every one is on the map here.
+local function CheckEntries(rows)
+    local out, here = {}, true
+    for i = 1, #rows do
+        local line, d = CheckLine(rows[i])
+        if line then
+            out[#out + 1] = { ref = d.key .. ":" .. d.id, line = line }
+            if here and not Browse(rows[i]) then here = false end
+        end
+    end
+    return out, here
+end
+
+-- One note a map (@att's list of what is left here), one for any other list.
+local function SaveChecklist(rows)
+    local entries, here = CheckEntries(rows)
+    if #entries == 0 then return end
+    local mapID = here and C_Map.GetBestMapForUnit("player")
+    local info = mapID and C_Map.GetMapInfo(mapID)
+    local noteID = API.LinkedChecklist(KEY, info and ("map:" .. mapID) or "list",
+        info and sformat(L["NOTE_ZONE_FMT"], info.name) or L["NOTE_TITLE"], true)
+    if not noteID then return Say(L["NEED_NOTES"]) end
+    -- A Notes that ticks only items takes the names, to tick by hand.
+    if not (API.HasAction and API.HasAction("notes", "checklistKinds")) then
+        for i = 1, #entries do entries[i].line = { text = entries[i].line.text or entries[i].ref } end
+    end
+    API.SyncChecklist(noteID, entries)
+    API.OpenNote(noteID)
+end
+
+-- A long list is counted BUDGET_MS a frame: the button says the count so
+-- far, and again once the list is counted through.
+local Tally = { rows = {}, size = -1, at = 0, left = 0, said = 0, gen = 0 }
+
+-- Counts on from row `at` until the frame's share is spent.
+local function CountLeft(rows, size, at, left)
+    local t0 = debugprofilestop()
+    while at < size do
+        at = at + 1
+        if Left(rows[at]) then left = left + 1 end
+        if at % 16 == 0 and debugprofilestop() - t0 > BUDGET_MS then break end
+    end
+    return at, left
+end
+
+local function TallyOn(gen)
+    if gen ~= Tally.gen then return end
+    Tally.at, Tally.left = CountLeft(Tally.rows, Tally.size, Tally.at, Tally.left)
+    if Tally.at < Tally.size then return C_Timer.After(0, function() TallyOn(gen) end) end
+    if Tally.left ~= Tally.said then API.RefreshListActions() end
+end
+
+-- The list's things left to get of the kinds Notes ticks.
+local function LeftIn(rows)
+    local size, held = #rows, Tally.rows
+    local same = size == Tally.size
+    for i = 1, same and size or 0 do
+        if rows[i] ~= held[i] then
+            same = false
+            break
+        end
+    end
+    if same then
+        Tally.said = Tally.left
+        return Tally.left
+    end
+    Tally.gen, Tally.size = Tally.gen + 1, -1
+    local at, left = CountLeft(rows, size, 0, 0)
+    if at < size then
+        -- EasyFind's table is read, never kept: a copy for the frames to come.
+        for i = 1, size do held[i] = rows[i] end
+        for i = #held, size + 1, -1 do held[i] = nil end
+        Tally.size, Tally.at, Tally.left, Tally.said = size, at, left, left
+        local gen = Tally.gen
+        C_Timer.After(0, function() TallyOn(gen) end)
+    end
+    return left
+end
+
+-- API MINOR 22 tells a scope's list from a plain search: before it, no
+-- button, and no note category with nothing to file under it.
+if (API.MINOR or 0) >= 22 then
+    API.LinkChecklists(KEY, { category = { key = "AllTheThings", label = L["EXT_NAME"] } })
+    API.RegisterListAction({
+        key = KEY, extension = KEY,
+        -- A plain search is no list to save.
+        label = function(rows, scoped)
+            if not scoped then return nil end
+            local n = LeftIn(rows)
+            return n >= 2 and sformat(L["LIST_CHECKLIST_FMT"], n) or nil
+        end,
+        onClick = SaveChecklist,
+    })
+end
+
 local events = CreateFrame("Frame")
 events:SetScript("OnEvent", function()
     S.mapSets = {}
@@ -891,6 +1022,8 @@ local function OnReady()
     S.ready = true
     local function Changed()
         decorated = {}
+        -- A count under way starts over on what ATT says now.
+        Tally.gen, Tally.size = Tally.gen + 1, -1
         Refresh()
     end
     A.app.AddEventHandler("OnThingCollected", Changed)
