@@ -6,6 +6,7 @@ ALL THE THINGS in EasyFind's search: find its quests by name, and see where a mo
 
 - EasyFind 4.2.0 or later
 - ALL THE THINGS
+- For Save as checklist: EasyFind 5.17.0 or later and EasyFind: Notes Extension 1.4.0 or later
 
 Retail, WoW Forever, Mists Classic, TBC Anniversary and Classic Era.
 
@@ -17,6 +18,7 @@ Retail, WoW Forever, Mists Classic, TBC Anniversary and Classic Era.
 - Right-click it for Open in ALL THE THINGS.
 - In the filter menu, ALL THE THINGS has a switch per kind (quests, mounts, items and the rest): off takes its info off those rows and never hides the rows. Without the Questie extension, its own quest rows also have Hide completed (on at first) and Near me.
 - `@att` (also `@things`) searches only what ALL THE THINGS knows; with nothing typed after it, it lists what is left to get on the map you are on. The ALL THE THINGS button in EasyFind's extensions menu opens it.
+- A Save as checklist button above a list opened with an @ search (`@att`, `@mounts`, `@pets`, `@toys`, `@achievements` and the rest) saves the quests, mounts, pets, toys and achievements left to get in it as a checklist in EasyFind: Notes Extension, where each line ticks itself once you have the thing. What is left on your map (`@att` with nothing typed) gets a checklist of its own per map.
 
 ## How it reads ALL THE THINGS
 

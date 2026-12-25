@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0] - 2026-12-25
+
+- A Save as checklist button above a list opened with an @ search (@att, @mounts, @pets, @toys, @achievements and the rest), when two or more quests, mounts, pets, toys or achievements in it are left to get. A click saves them as a checklist in EasyFind: Notes Extension, where each line ticks itself once you have the thing or have done the quest. The button says how many it saves.
+- A list whose things are all on the map you are on, as @att with nothing typed is, becomes that map's checklist, named after the map. Any other list becomes one checklist called Left to collect. Saving a list again makes its checklist match the list.
+- The button needs EasyFind 5.17.0 or later and EasyFind: Notes Extension. With a Notes older than 1.4.0 the lines are names to tick by hand.
+- When EasyFind is older than 5.17.0, one chat line at login says the newest features need the update. Everything else keeps working.
+
 ## [1.1.1] - 2026-12-09
 
 - Settings rows line up with the title.
@@ -21,7 +28,7 @@
 
 ## [1.0.0] - 2026-11-02
 
-- ALL THE THINGS' quests in EasyFind's search, found by name, questline or reward; the line under each one's name says where it is, and its tooltip whether you have done it. Click for directions, Alt-click to open it in ALL THE THINGS. With the Questie extension on, its info goes onto the quests Questie shows instead.
+- ALL THE THINGS' quests in EasyFind's search, found by name, questline or reward; the line under each one's name says where it is, and its tooltip whether you have done it. Click for directions with EasyFind: GPS Navigation Extension, Alt-click to open it in ALL THE THINGS. With the Questie extension on, its info goes onto the quests Questie shows instead.
 - On EasyFind's own mount, pet, toy, appearance, item, heirloom, title, achievement, recipe and decor rows, the line under the name says where the thing comes from.
 - Hover one: its tooltip says whether you have it and lists each place it comes from, in ALL THE THINGS' words.
 - Right-click it for Open in ALL THE THINGS.
