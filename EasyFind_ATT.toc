@@ -13,4 +13,5 @@
 ## DefaultState: enabled
 
 Locales/enUS.lua
+Guard.lua
 Things.lua

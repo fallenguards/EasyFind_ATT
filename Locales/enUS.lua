@@ -41,7 +41,7 @@ L["STEP_FMT"] = "Travel to %s"
 
 L["NO_PLACE"] = "No known place for %s."
 L["NOT_READY"] = "Can't read All The Things in this version, so nothing is added to EasyFind's results."
-L["NEEDS_EASYFIND"] = "Needs a newer EasyFind: update EasyFind."
+L["NEEDS_EASYFIND_FMT"] = "Needs EasyFind %s or later: update EasyFind."
 
 L["LIST_CHECKLIST_FMT"] = "Save as checklist (%d left to collect)"
 L["NOTE_ZONE_FMT"] = "%s: left to collect"

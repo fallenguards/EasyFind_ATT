@@ -21,17 +21,53 @@ jobs:
     name: Tests
     runs-on: ubuntu-latest
     steps:
+      # The easyfind mode loads EasyFind's own API file: its checkout
+      # beside this one, where the smoke test looks by default.
       - uses: actions/checkout@v4
+        with:
+          path: EasyFind_ATT
+      - uses: actions/checkout@v4
+        with:
+          repository: fallenguards/EasyFind
+          path: EasyFind
       - uses: leafo/gh-actions-lua@v10
         with:
           luaVersion: '5.4'
       - name: Things against a stand-in All The Things
+        working-directory: EasyFind_ATT
         run: lua tests/Run.lua
-      - name: Load the addon (EasyFind there, missing or too old; All The Things there, missing or without its functions)
+      - name: Load the addon (EasyFind there, missing, too old or its own API file; All The Things there, missing or without its functions)
+        working-directory: EasyFind_ATT
         run: |
           status=0
-          for mode in normal noapi oldapi noatt notready; do
+          for mode in normal noapi tooold noatt notready easyfind; do
             echo "== $mode"
             lua tests/smoke_test.lua . EasyFind_ATT.toc EasyFind_ATT "$mode" || status=1
           done
           exit $status
+
+  oldest:
+    name: Tests on the oldest EasyFind
+    runs-on: ubuntu-latest
+    steps:
+      # The release Guard.lua names: the addon must still run on it.
+      - uses: actions/checkout@v4
+        with:
+          path: EasyFind_ATT
+      - name: Read the oldest EasyFind
+        id: min
+        run: echo "version=$(sed -n 's/^local MIN_EASYFIND = "\([0-9.]*\)".*/\1/p' EasyFind_ATT/Guard.lua)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: fallenguards/EasyFind
+          ref: v${{ steps.min.outputs.version }}
+          path: EasyFind
+      - uses: leafo/gh-actions-lua@v10
+        with:
+          luaVersion: '5.4'
+      - name: Run tests
+        working-directory: EasyFind_ATT
+        run: lua tests/Run.lua
+      - name: Load the addon on its API file
+        working-directory: EasyFind_ATT
+        run: lua tests/smoke_test.lua . EasyFind_ATT.toc EasyFind_ATT easyfind

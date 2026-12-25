@@ -4,6 +4,7 @@
 -- quests, unless Questie lists them). Its data is read at runtime, never
 -- copied.
 local _, ns = ...
+if ns.tooOld then return end
 local API = EasyFind and EasyFind.API
 if not (API and API.VERSION == 1) then return end
 -- Loaded beside All The Things (OptionalDeps), nothing without it.
@@ -11,11 +12,6 @@ local IsAddOnLoaded = C_AddOns and C_AddOns.IsAddOnLoaded or IsAddOnLoaded
 if not (IsAddOnLoaded and IsAddOnLoaded("AllTheThings")) then return end
 
 local L = ns.L
--- A decorator's @scope and candidates, the way onto EasyFind's own rows, came in API MINOR 6.
-if (API.MINOR or 0) < 6 then
-    print(string.format("|cff66ccff%s:|r %s", L["EXT_NAME"], L["NEEDS_EASYFIND"]))
-    return
-end
 local KEY = "att"
 local QUEST_KEY = "attquests"
 -- With Questie's rows (EasyFind [Questie]) ATT lists no quests of its own:

@@ -208,11 +208,20 @@ local function Env()
     BuildTree()
 end
 
+-- The toc's files in its order, as the game loads them.
+local TOC_FILES = {}
+for line in io.lines(ROOT .. "/EasyFind_ATT.toc") do
+    TOC_FILES[#TOC_FILES + 1] = line:match("^([%w_/]+%.lua)")
+end
+
+local function LoadFiles(ns)
+    for _, file in ipairs(TOC_FILES) do assert(loadfile(ROOT .. "/" .. file))("EasyFind_ATT", ns) end
+end
+
 local function Load()
     Env()
     local ns = {}
-    assert(loadfile(ROOT .. "/Locales/enUS.lua"))("EasyFind_ATT", ns)
-    assert(loadfile(ROOT .. "/Things.lua"))("EasyFind_ATT", ns)
+    LoadFiles(ns)
     Fire("OnReady")
     FlushTimers()
     return ns
@@ -221,8 +230,7 @@ end
 local function LoadOnly()
     Env()
     local ns = {}
-    assert(loadfile(ROOT .. "/Locales/enUS.lua"))("EasyFind_ATT", ns)
-    assert(loadfile(ROOT .. "/Things.lua"))("EasyFind_ATT", ns)
+    LoadFiles(ns)
     return ns
 end
 
@@ -577,8 +585,7 @@ function tests.with_questie_its_quests_go_onto_questies_rows()
     Env()
     world.questie = true
     local ns = {}
-    assert(loadfile(ROOT .. "/Locales/enUS.lua"))("EasyFind_ATT", ns)
-    assert(loadfile(ROOT .. "/Things.lua"))("EasyFind_ATT", ns)
+    LoadFiles(ns)
     Fire("OnReady")
     FlushTimers(1)
     assert(captured.provider, "its filter row stands, for the info switches")
@@ -689,22 +696,10 @@ function tests.without_the_host_addon_nothing_registers_or_speaks()
     Env()
     AllTheThings = nil
     local ns = {}
-    assert(loadfile(ROOT .. "/Locales/enUS.lua"))("EasyFind_ATT", ns)
-    assert(loadfile(ROOT .. "/Things.lua"))("EasyFind_ATT", ns)
+    LoadFiles(ns)
     assertEq(captured.extension, nil, "no extension")
     assertEq(captured.decorator, nil, "no decorator")
     assertEq(#printed, 0, "nothing said")
-end
-
-function tests.an_older_easyfind_gets_one_line_and_nothing_registered()
-    Env()
-    world.minor = 5
-    EasyFind = { API = FakeAPI() }
-    local ns = {}
-    assert(loadfile(ROOT .. "/Locales/enUS.lua"))("EasyFind_ATT", ns)
-    assert(loadfile(ROOT .. "/Things.lua"))("EasyFind_ATT", ns)
-    assertEq(captured.extension, nil, "no extension")
-    assert(printed[1] and printed[1]:find("newer EasyFind", 1, true), "said so in chat")
 end
 
 function tests.without_the_gps_a_waypoint_waits_for_the_world_map_to_close()
@@ -747,8 +742,7 @@ function tests.an_easyfind_that_cannot_tell_a_list_from_a_search_gets_neither()
     world.minor = 21
     EasyFind = { API = FakeAPI() }
     local ns = {}
-    assert(loadfile(ROOT .. "/Locales/enUS.lua"))("EasyFind_ATT", ns)
-    assert(loadfile(ROOT .. "/Things.lua"))("EasyFind_ATT", ns)
+    LoadFiles(ns)
     assertEq(captured.listAction, nil, "no button")
     assertEq(captured.linked, nil, "no note category")
     assert(captured.decorator ~= nil, "the rest as before")
