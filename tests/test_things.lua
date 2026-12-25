@@ -189,6 +189,8 @@ local function Env()
     -- The client's secret strings, stood in for by one word.
     issecretvalue = function(v) return v == "WITHHELD" end
     EasyFindATTDB = nil
+    EasyFindNewerNeeded = nil
+    IsLoggedIn = function() return false end
     C_Timer = { After = function(delay, fn) timers[#timers + 1] = { at = world.now + delay, fn = fn } end }
     C_Map = {
         GetBestMapForUnit = function() return world.map end,

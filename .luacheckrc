@@ -11,12 +11,13 @@ ignore = {
 globals = {
     "EasyFindATTDB",
     "EasyFindATT",
+    "EasyFindNewerNeeded",
 }
 
 -- The game, EasyFind and All The Things (read-only)
 read_globals = {
     "EasyFind", "AllTheThings",
-    "C_AddOns", "IsAddOnLoaded", "GetAddOnMetadata", "IsLoggedIn", "C_Map", "C_MountJournal", "C_QuestLog", "C_SuperTrack", "C_Timer", "UiMapPoint", "WorldMapFrame",
+    "C_AddOns", "IsAddOnLoaded", "GetAddOnMetadata", "IsLoggedIn", "GetTime", "UnitGUID", "C_Map", "C_MountJournal", "C_QuestLog", "C_SuperTrack", "C_Timer", "UiMapPoint", "WorldMapFrame",
     "CreateVector2D", "RETRIEVING_DATA", "CreateFrame", "IsAltKeyDown",
     "debugprofilestop", "debugstack", "geterrorhandler", "issecretvalue",
 }

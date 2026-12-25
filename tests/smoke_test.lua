@@ -62,6 +62,8 @@ local saved = {}
 for list in toc:gmatch("## SavedVariables[%w]*:%s*([^\r\n]+)") do
     for name in list:gmatch("[%w_]+") do saved[name] = true end
 end
+-- So does the global the extensions' copies of Newer.lua share.
+saved.EasyFindNewerNeeded = true
 
 -- The game's own strings (MOUNTS and the like) are absent here, so the addon's English fallbacks show.
 local env = setmetatable({}, { __index = function(t, k)
@@ -83,12 +85,16 @@ _G.GetLocale = function() return "enUS" end
 _G.IsShiftKeyDown = function() return false end
 _G.IsAltKeyDown = function() return false end
 _G.IsLoggedIn = function() return false end
+_G.GetTime = function() return 0 end
+_G.UnitGUID = function() return "Player-1-0000ABCD" end
 _G.InCombatLockdown = function() return false end
 _G.wipe = function(t) for k in pairs(t) do t[k] = nil end return t end
 _G.debugprofilestop = function() return os.clock() * 1000 end
 _G.C_Timer = { After = function(_, fn) fn() end }
+-- EasyFind's Notes extension is on for the character, not yet loaded.
 _G.C_AddOns = {
     IsAddOnLoaded = function(name) return name == "AllTheThings" and mode ~= "noatt" end,
+    GetAddOnEnableState = function(name) return name == "EasyFind_Notes" and 2 or 0 end,
     GetAddOnMetadata = function(name, field)
         if name == "EasyFind" and field == "Version" then return version end
         if name == addon and field == "Title" then return title end
@@ -188,14 +194,21 @@ local function Fire(name)
     end
 end
 
-local function Login()
+-- The event, to the frames that listen for it.
+local function Event(name, ...)
     for i = 1, #frames do
         local f = frames[i]
-        if f.scripts.OnEvent then
-            local okEvent, err = pcall(f.scripts.OnEvent, f, "PLAYER_LOGIN")
-            if not okEvent then Check(false, "event PLAYER_LOGIN: " .. tostring(err)) end
+        if f.events[name] and f.scripts.OnEvent then
+            local okEvent, err = pcall(f.scripts.OnEvent, f, name, ...)
+            if not okEvent then Check(false, "event " .. name .. ": " .. tostring(err)) end
         end
     end
+end
+
+-- A login: the world loads for the first time this session.
+local function Login()
+    Event("PLAYER_LOGIN")
+    Event("PLAYER_ENTERING_WORLD", true, false)
 end
 
 -- The decorator EasyFind holds (easyfind), else the one the recording API kept.
@@ -263,6 +276,17 @@ end
 local journalRow = { category = "Mount", spellID = 72286, name = "Invincible" }
 Check(early.applies(journalRow) == false, "and takes nothing before All The Things is ready")
 
+-- Its list button waits for API MINOR 22: on an EasyFind before it, one line at login says so.
+Login()
+if EasyFind.API.MINOR < 22 and mode ~= "notready" then
+    Check(#printed == 1 and printed[1]:find("Update EasyFind to 5.17.0 or later", 1, true) ~= nil
+          and printed[1]:find(title, 1, true) ~= nil,
+          "one line at login asks for the EasyFind with its list button: " .. tostring(printed[1]))
+else
+    Check(#printed == 0, "nothing said at login")
+end
+printed = {}
+
 Fire("OnReady")
 if mode == "notready" then
     Check(printed[1] ~= nil and printed[1]:find("nothing is added", 1, true) ~= nil, "says it adds nothing")
@@ -303,5 +327,6 @@ else
 end
 
 Fire("OnThingCollected")
-Login()
+Event("ZONE_CHANGED_NEW_AREA")
+Check(#printed == 0, "nothing more said")
 Finish()

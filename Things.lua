@@ -93,13 +93,19 @@ end
 
 -- ==== ATT ===================================================================
 
+-- What it reads of ATT: without these it adds nothing.
+local NEEDED = { "SearchForField", "SearchForObject", "AddEventHandler" }
+local function Readable(app)
+    if type(app) ~= "table" then return false end
+    for i = 1, #NEEDED do
+        if type(app[NEEDED[i]]) ~= "function" then return false end
+    end
+    return true
+end
+
 local function Bind()
     local app = AllTheThings
-    if type(app) ~= "table" then return false end
-    local need = { "SearchForField", "SearchForObject", "AddEventHandler" }
-    for i = 1, #need do
-        if type(app[need[i]]) ~= "function" then return false end
-    end
+    if not Readable(app) then return false end
     A.app = app
     A.Object = app.SearchForObject
     A.Container = type(app.GetRawFieldContainer) == "function" and app.GetRawFieldContainer or function() return nil end
@@ -991,6 +997,15 @@ local function LeftIn(rows)
     return left
 end
 
+-- Notes, where a checklist is saved, loads on demand: whether it is on
+-- for this character in the AddOns list.
+local function NotesOn()
+    local State = C_AddOns and C_AddOns.GetAddOnEnableState
+    if not State then return false end
+    local ok, state = pcall(State, "EasyFind_Notes", UnitGUID("player"))
+    return ok and (tonumber(state) or 0) > 0
+end
+
 -- API MINOR 22 tells a scope's list from a plain search: before it, no
 -- button, and no note category with nothing to file under it.
 if (API.MINOR or 0) >= 22 then
@@ -1005,6 +1020,9 @@ if (API.MINOR or 0) >= 22 then
         end,
         onClick = SaveChecklist,
     })
+elseif Readable(AllTheThings) and NotesOn() then
+    -- The button waits for EasyFind alone.
+    ns.NeedsNewer("5.17.0")
 end
 
 local events = CreateFrame("Frame")
