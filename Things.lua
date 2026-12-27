@@ -25,6 +25,7 @@ local MAX_SOURCES = 8       -- source lines in a tooltip or menu
 local MAX_PROVIDERS = 6     -- creatures and objects looked up for a place
 local MAP_WAIT_SECONDS = 0.5
 local BUDGET_MS = 2         -- indexing time per frame, kept small: ATT is heavy already
+local TIP_NAMES = 10        -- names a list button's hover shows
 local RETRIES = 6           -- passes over quests the client has not named yet
 local RETRY_SECONDS = 2
 local REPORTED_ERRORS = 3   -- indexing errors sent to the error frame
@@ -950,14 +951,18 @@ end
 
 -- A long list is counted BUDGET_MS a frame: the button says the count so
 -- far, and again once the list is counted through.
-local Tally = { rows = {}, size = -1, at = 0, left = 0, said = 0, gen = 0 }
+local Tally = { rows = {}, kept = {}, size = -1, at = 0, left = 0, said = 0, gen = 0 }
 
--- Counts on from row `at` until the frame's share is spent.
+-- Counts on from row `at` until the frame's share is spent. Tally.kept
+-- takes each row left, in the list's order.
 local function CountLeft(rows, size, at, left)
-    local t0 = debugprofilestop()
+    local t0, kept = debugprofilestop(), Tally.kept
     while at < size do
         at = at + 1
-        if Left(rows[at]) then left = left + 1 end
+        if Left(rows[at]) then
+            left = left + 1
+            kept[left] = rows[at]
+        end
         if at % 16 == 0 and debugprofilestop() - t0 > BUDGET_MS then break end
     end
     return at, left
@@ -1006,6 +1011,20 @@ local function NotesOn()
     return ok and (tonumber(state) or 0) > 0
 end
 
+-- The button's hover: what the checklist is for, over the things it takes.
+local function ChecklistTip(rows, scoped)
+    if not scoped then return nil end
+    local n = LeftIn(rows)
+    if n < 2 then return nil end
+    local kept, taken = Tally.kept, {}
+    for i = 1, n do
+        local row = kept[i]
+        local name = i <= TIP_NAMES and (Plain(row.baseName) or Plain(row.name))
+        taken[i] = name and { name = name } or row
+    end
+    return { text = NotesOn() and L["LIST_CHECKLIST_TIP"] or L["NEED_NOTES"], rows = taken }
+end
+
 -- API MINOR 22 tells a scope's list from a plain search: before it, no
 -- button, and no note category with nothing to file under it.
 if (API.MINOR or 0) >= 22 then
@@ -1019,6 +1038,7 @@ if (API.MINOR or 0) >= 22 then
             return n >= 2 and sformat(L["LIST_CHECKLIST_FMT"], n) or nil
         end,
         onClick = SaveChecklist,
+        tooltip = ChecklistTip,
     })
 elseif Readable(AllTheThings) and NotesOn() then
     -- The button waits for EasyFind alone.

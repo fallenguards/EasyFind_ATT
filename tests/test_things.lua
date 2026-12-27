@@ -739,6 +739,40 @@ function tests.list_button_counts_what_is_left_of_the_kinds_notes_ticks()
     assertEq(label({ TOY_ROW, { category = "Item", itemID = 2589, name = "Linen Cloth" } }, true), nil, "an item is no such kind")
 end
 
+function tests.list_button_hover_says_what_it_saves_and_names_them()
+    Load()
+    C_AddOns.GetAddOnEnableState = function() return 2 end
+    UnitGUID = function() return "Player-1" end
+    local tip = captured.listAction.tooltip
+    local list = { TOY_ROW, QUEST_ROW, { category = "Pet", speciesID = 5, name = "Pocket Pet" } }
+    local said = tip(list, true)
+    assertEq(said.text, "Saves these as a checklist in Notes, to tick off as you collect them.")
+    assertEq(#said.rows, 2, "the pet is already had")
+    assertEq(said.rows[1].name, "Toy")
+    assertEq(said.rows[2].name, "A quest")
+    assertEq(tip(list, false), nil, "a plain search has no button")
+    assertEq(tip({ TOY_ROW }, true), nil, "one thing has no button")
+end
+
+function tests.list_button_hover_with_notes_off_says_what_it_needs()
+    Load()
+    UnitGUID = function() return "Player-1" end
+    local said = captured.listAction.tooltip({ TOY_ROW, QUEST_ROW }, true)
+    assertEq(said.text, "A checklist needs the EasyFind: Notes Extension.")
+    assertEq(#said.rows, 2)
+end
+
+function tests.list_button_hover_counts_the_things_past_the_names_it_shows()
+    Load()
+    UnitGUID = function() return "Player-1" end
+    local list = {}
+    for i = 1, 14 do list[i] = { category = "Toy", toyItemID = 9, name = "|cff00ff00[Toy " .. i .. "]|r" } end
+    local said = captured.listAction.tooltip(list, true)
+    assertEq(#said.rows, 14)
+    assertEq(said.rows[10].name, "Toy 10", "the note's words, markup off")
+    assertEq(said.rows[11], list[11], "past the names shown, the row itself")
+end
+
 function tests.an_easyfind_that_cannot_tell_a_list_from_a_search_gets_neither()
     Env()
     world.minor = 21

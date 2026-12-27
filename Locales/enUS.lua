@@ -45,6 +45,7 @@ L["NEEDS_EASYFIND_FMT"] = "Needs EasyFind %s or later: update EasyFind."
 L["NEWER_EASYFIND_FMT"] = "Update EasyFind to %s or later for the newest features of %s."
 
 L["LIST_CHECKLIST_FMT"] = "Save as checklist (%d left to collect)"
+L["LIST_CHECKLIST_TIP"] = "Saves these as a checklist in Notes, to tick off as you collect them."
 L["NOTE_ZONE_FMT"] = "%s: left to collect"
 L["NOTE_TITLE"] = "Left to collect"
 L["NEED_NOTES"] = "A checklist needs the EasyFind: Notes Extension."
