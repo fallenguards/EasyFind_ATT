@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.2.1] - 2026-12-29
+
+- The "Save as checklist" button now says on hover what a click does and names the things it saves, the first ten and then how many more. The hover needs EasyFind 5.18.0 or later.
+
 ## [1.2.0] - 2026-12-25
 
 - A Save as checklist button above a list opened with an @ search (@att, @mounts, @pets, @toys, @achievements and the rest), when two or more quests, mounts, pets, toys or achievements in it are left to get. A click saves them as a checklist in EasyFind: Notes Extension, where each line ticks itself once you have the thing or have done the quest. The button says how many it saves.
