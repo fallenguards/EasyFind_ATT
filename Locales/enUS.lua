@@ -9,6 +9,8 @@ L["EXT_NAME"] = "All The Things"
 L["EXT_DESC"] = "Where things come from, whether you have them, and directions there."
 
 L["FROM_FMT"] = "ATT: from %s"
+L["FROM_MISSING_FMT"] = "ATT: not collected, from %s"
+L["MISSING"] = "ATT: not collected"
 L["COLLECTED"] = "Collected"
 L["NOT_COLLECTED"] = "Not collected"
 L["COMPLETED"] = "Completed"

@@ -340,7 +340,11 @@ function tests.subtext_names_att_and_a_source_a_player_can_go_to()
     Load()
     local d = captured.decorator
     assertEq(d.subtext(MOUNT_ROW), "ATT: from The Lich King, Icecrown Citadel", "the boss, then its instance")
-    assertEq(d.subtext({ category = "Item", itemID = 50818 }), "ATT: from The Lich King, Icecrown Citadel", "the item")
+    assertEq(d.subtext({ category = "Item", itemID = 50818 }), "ATT: not collected, from The Lich King, Icecrown Citadel", "an item still to collect")
+    assertEq(d.subtext({ category = "Loot", itemID = 50818 }), "ATT: not collected, from The Lich King, Icecrown Citadel", "and in a boss's loot")
+    tree.invincible.collected = true
+    assertEq(d.subtext({ category = "Loot", itemID = 50818 }), "ATT: from The Lich King, Icecrown Citadel", "collected: the source alone")
+    tree.invincible.collected = nil
     assertEq(d.subtext({ category = "Pet", speciesID = 5 }), "ATT: from Vendor Bob, Elwynn Forest", "a vendor in its zone")
     assertEq(d.applies({ category = "Item", itemID = 2589 }), true, "an item ATT knows")
     assertEq(d.subtext({ category = "Item", itemID = 2589 }), nil, "under a category only: no subtext")

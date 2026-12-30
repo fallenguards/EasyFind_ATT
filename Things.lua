@@ -693,6 +693,12 @@ local function Own(row)
     return row.attQuestID ~= nil
 end
 
+-- An item still to collect, marked where a list is scanned (a boss's loot):
+-- EasyFind's mount, pet, toy and appearance rows show it themselves.
+local function Missing(row, g)
+    return (row.category == "Item" or row.category == "Loot") and g.collectible and not Done(g)
+end
+
 local function RegisterDecorator()
     API.RegisterRowDecorator({
         -- One entry: in the menu itself, with its icon, no flyout of one.
@@ -704,8 +710,10 @@ local function RegisterDecorator()
         subtext = function(row)
             if Own(row) or row.questId then return nil end
             local d = S.ready and Decorated(row)
-            local from = d and SourceLine(d.g)
-            return from and sformat(L["FROM_FMT"], from) or nil
+            if not d then return nil end
+            local from, missing = SourceLine(d.g), Missing(row, d.g)
+            if from then return sformat(missing and L["FROM_MISSING_FMT"] or L["FROM_FMT"], from) end
+            return missing and L["MISSING"] or nil
         end,
         tooltip = function(row, _, tt)
             -- ATT already put its own lines on this tooltip (an item's, a
