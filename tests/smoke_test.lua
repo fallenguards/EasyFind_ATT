@@ -221,7 +221,7 @@ end
 
 -- The API functions the files call only behind an API MINOR check, and the MINOR checked.
 local GATED = { LinkChecklists = 22, RegisterListAction = 22, RefreshListActions = 22, LinkedChecklist = 22,
-                SyncChecklist = 22, OpenNote = 22 }
+                SyncChecklist = 22, OpenNote = 22, ExtensionOffered = 27 }
 
 -- Every other API function the files call, missing from this EasyFind.
 local function MissingCalls()
