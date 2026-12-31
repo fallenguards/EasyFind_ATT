@@ -1010,6 +1010,9 @@ local function LeftIn(rows)
     return left
 end
 
+-- Lacked, but EasyFind recommends it: its button opens that page (MINOR 27).
+local function Offered(addon) return API.ExtensionOffered and API.ExtensionOffered(addon) end
+
 -- Notes, where a checklist is saved, loads on demand: whether it is on
 -- for this character in the AddOns list.
 local function NotesOn()
@@ -1030,7 +1033,7 @@ local function ChecklistTip(rows, scoped)
         local name = i <= TIP_NAMES and (Plain(row.baseName) or Plain(row.name))
         taken[i] = name and { name = name } or row
     end
-    return { text = NotesOn() and L["LIST_CHECKLIST_TIP"] or L["NEED_NOTES"], rows = taken }
+    return { text = (NotesOn() or Offered("EasyFind_Notes")) and L["LIST_CHECKLIST_TIP"] or L["NEED_NOTES"], rows = taken }
 end
 
 -- API MINOR 22 tells a scope's list from a plain search: before it, no
