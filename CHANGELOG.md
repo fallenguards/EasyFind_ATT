@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.3.0] - 2026-12-31
+
+- Items in the search and in a boss's loot now say "ATT: not collected" when ALL THE THINGS tracks them and you do not have them yet, with where they come from after it.
+- A list that EasyFind: Questie Extension could save too now has one "Save as checklist" button instead of two. It needs EasyFind 5.20.0 and EasyFind: Questie Extension 1.10.0.
+
 ## [1.2.1] - 2026-12-29
 
 - The "Save as checklist" button now says on hover what a click does and names the things it saves, the first ten and then how many more. The hover needs EasyFind 5.18.0 or later.

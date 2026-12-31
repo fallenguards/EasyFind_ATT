@@ -2,7 +2,8 @@
 ## Title: EasyFind [ATT]
 ## Notes: All The Things on EasyFind's results: where a thing comes from, whether you have it, and with the GPS extension directions there. Requires All The Things.
 ## Author: justawower
-## Version: 1.2.1
+## Version: 1.3.0
+## X-EasyFind-News: 1.3.0 Items and boss loot you do not have yet now say "ATT: not collected", with where they come from
 ## X-Curse-Project-ID: 1781435
 ## IconTexture: Interface\AddOns\EasyFind\textures\SpyglassMinimap
 ## Group: EasyFind
