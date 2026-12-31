@@ -1038,12 +1038,13 @@ end
 if (API.MINOR or 0) >= 22 then
     API.LinkChecklists(KEY, { category = { key = "AllTheThings", label = L["EXT_NAME"] } })
     API.RegisterListAction({
-        key = KEY, extension = KEY,
+        key = KEY, extension = KEY, kind = "checklist",
         -- A plain search is no list to save.
         label = function(rows, scoped)
             if not scoped then return nil end
             local n = LeftIn(rows)
-            return n >= 2 and sformat(L["LIST_CHECKLIST_FMT"], n) or nil
+            if n < 2 then return nil end
+            return sformat(L["LIST_CHECKLIST_FMT"], n), n
         end,
         onClick = SaveChecklist,
         tooltip = ChecklistTip,
